@@ -130,7 +130,7 @@ const FIXES: Fix[] = [
   keep('064290.KS', '064290.KQ', /INTEKPLUS/i, 'Intekplus Co., Ltd.'),
   keep('GETY', 'GETYQ', /Getty Images/),
   // Private companies that Yahoo's symbol lookup matched to unrelated stocks.
-  { kind: 'private', ticker: 'ANTH', name: 'Anthropic', aliases: ['Anthropic'] },
+  // ANTH (Anthropic) was here until it listed as ANT; the price fill now merges it (lib/listings.ts).
   { kind: 'private', ticker: 'MNSH', name: 'Moonshot AI', aliases: ['Moonshot'] },
   { kind: 'private', ticker: 'XAI' },
   // Never tradable on Yahoo under these symbols, but creators do discuss them.

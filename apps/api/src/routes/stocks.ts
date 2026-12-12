@@ -180,7 +180,10 @@ const stocks: FastifyPluginAsync = async (fastify) => {
       const lang = req.query.lang ?? 'en'
       const tfDays = TF_DAYS[tf] ?? TF_DAYS['3M']
 
-      const stock = await Stock.findOne({ ticker }).select(`${stockFields(lang)} analyst`).lean()
+      const stock =
+        (await Stock.findOne({ ticker }).select(`${stockFields(lang)} analyst`).lean()) ??
+        // A merged-away ticker (e.g. ANTH, now ANT) still resolves to its stock.
+        (await Stock.findOne({ aliases: ticker }).select(`${stockFields(lang)} analyst`).lean())
       if (!stock) return reply.code(404).send({ error: 'Stock not found' })
 
       const startDate = new Date()
@@ -324,7 +327,9 @@ const stocks: FastifyPluginAsync = async (fastify) => {
       const lang = req.query.lang ?? 'en'
       const tfDays = TF_DAYS[tf] ?? TF_DAYS['3M']
 
-      const stock = await Stock.findOne({ ticker }).select('ticker').lean()
+      const stock =
+        (await Stock.findOne({ ticker }).select('ticker').lean()) ??
+        (await Stock.findOne({ aliases: ticker }).select('ticker').lean())
       if (!stock) return reply.code(404).send({ error: 'Stock not found' })
 
       const startDate = new Date()

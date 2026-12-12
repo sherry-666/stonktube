@@ -4,11 +4,22 @@ import { rollupQueue } from '@stonktube/pipeline'
 import type { FillPricesJob } from '@stonktube/shared'
 import pino from 'pino'
 import { fillStockPrices } from '../lib/price-fill.js'
+import { mergeListedPrivates } from '../lib/listings.js'
 
 const log = pino({ level: process.env.LOG_LEVEL ?? 'info' })
 
 export async function handleFillPrices(job: Job<FillPricesJob>) {
   const { stockId } = job.data
+
+  // Fold private records of companies that have since listed into the listed
+  // stock first, so the full fill below covers them.
+  if (!stockId) {
+    try {
+      await mergeListedPrivates()
+    } catch (err) {
+      log.warn({ err: (err as Error).message }, 'Merging listed private stocks failed — continuing with price fill')
+    }
+  }
 
   const stocks = stockId
     ? await Stock.find({ _id: stockId, isPrivate: false })

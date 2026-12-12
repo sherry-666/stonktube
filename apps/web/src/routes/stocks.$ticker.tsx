@@ -1,3 +1,4 @@
+import { redirect } from 'react-router'
 import type { Route } from './+types/stocks.$ticker.js'
 import { apiFetch } from '../api/client.js'
 import type { StockDetailResponse, Marker } from '../api/hooks.js'
@@ -13,6 +14,11 @@ export async function loader({ params, request }: Route.LoaderArgs) {
     apiFetch<StockDetailResponse>(`/api/stocks/${params.ticker}?tf=${tf}${langQs}`),
     apiFetch<Marker[]>(`/api/stocks/${params.ticker}/markers?tf=${tf}${langQs}`),
   ])
+  // A merged-away ticker (e.g. ANTH, now listed as ANT) resolves to its stock;
+  // send the reader to the stock's own address.
+  if (detail.stock.ticker !== params.ticker.toUpperCase()) {
+    throw redirect(`/stocks/${encodeURIComponent(detail.stock.ticker)}${url.search}`, 301)
+  }
   return { detail, markers }
 }
 
