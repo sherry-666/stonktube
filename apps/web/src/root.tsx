@@ -4,10 +4,24 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import Nav from './components/Nav.js'
 import VideoSummaryModal from './components/VideoSummaryModal.js'
+import GoogleAnalytics, { isMeasurementId } from './components/GoogleAnalytics.js'
+import type { Route } from './+types/root'
 import './index.css'
 
 const ADSENSE_CLIENT = 'ca-pub-3146668424927503'
 const ADSENSE_SRC = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}`
+
+// Read at request time so the GA4 ID can be set or changed on the server without
+// touching the build. Unset or malformed means no analytics at all.
+export function loader() {
+  const id = process.env.GA_MEASUREMENT_ID?.trim()
+  return { gaMeasurementId: isMeasurementId(id) ? id : null }
+}
+
+// The ID never changes between navigations; don't refetch it on every page change.
+export function shouldRevalidate() {
+  return false
+}
 
 export const meta: MetaFunction = () => [
   { title: 'StonkTube — Stock & Crypto Picks from YouTube Finance Creators' },
@@ -70,7 +84,7 @@ function AppShell() {
   )
 }
 
-export default function Root() {
+export default function Root({ loaderData }: Route.ComponentProps) {
   const [queryClient] = useState(() => new QueryClient())
 
   // AdSense inserts its own <script> and <meta> tags into <head> as soon as it runs.
@@ -98,6 +112,7 @@ export default function Root() {
       </head>
       <body className="bg-page font-body text-primary antialiased">
         <QueryClientProvider client={queryClient}>
+          <GoogleAnalytics measurementId={loaderData?.gaMeasurementId ?? null} />
           <AppShell />
         </QueryClientProvider>
         <ScrollRestoration />
