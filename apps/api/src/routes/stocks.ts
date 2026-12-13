@@ -363,11 +363,13 @@ const stocks: FastifyPluginAsync = async (fastify) => {
       // Sorted ascending list of actual trading dates for this stock.
       const tradingDates = prices.map((p) => (p.date as Date).toISOString().split('T')[0]).sort()
 
-      // Find the nearest actual trading date on or before publishedAt.
+      // Find the nearest actual trading date on or before publishedAt. A video
+      // before the first trading day (e.g. a pre-IPO call) keeps its own date,
+      // which the chart places ahead of the price line.
       const snapToTradingDay = (d: Date): string => {
         const iso = d.toISOString().split('T')[0]
         // Binary-search for the last date ≤ iso
-        let lo = 0, hi = tradingDates.length - 1, result = tradingDates[0] ?? iso
+        let lo = 0, hi = tradingDates.length - 1, result = iso
         while (lo <= hi) {
           const mid = (lo + hi) >> 1
           if (tradingDates[mid] <= iso) { result = tradingDates[mid]; lo = mid + 1 }
